@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marek's Science Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+
+/* Layout: field-notebook study app — header with test date, tab bar, one working panel per mode, max ~860px column */
+:root{
+  --bg:#EEF4EF; --surface:#FFFFFF; --surface-2:#E2ECE4; --ink:#16302A; --muted:#4E6A61; --line:#C9D9CD;
+  --leaf:#2E8B4F; --leaf-soft:#D5EEDC; --water:#1D67A8; --water-soft:#D8E7F5; --sun:#B67A00; --sun-soft:#FBEBC4;
+  --good:#1F7A45; --good-soft:#D6F0DF; --bad:#B23A2E; --bad-soft:#F7DCD8;
+  --display:"Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1B17; --surface:#16261F; --surface-2:#1E3229; --ink:#E6F1EA; --muted:#9DB8AC; --line:#2C443A;
+  --leaf:#5CC67F; --leaf-soft:#1C3A28; --water:#6FB0EC; --water-soft:#16304A; --sun:#F2BE4A; --sun-soft:#3A2E12;
+  --good:#5CC67F; --good-soft:#173423; --bad:#F08A7E; --bad-soft:#3E1D1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1B17; --surface:#16261F; --surface-2:#1E3229; --ink:#E6F1EA; --muted:#9DB8AC; --line:#2C443A;
+  --leaf:#5CC67F; --leaf-soft:#1C3A28; --water:#6FB0EC; --water-soft:#16304A; --sun:#F2BE4A; --sun-soft:#3A2E12;
+  --good:#5CC67F; --good-soft:#173423; --bad:#F08A7E; --bad-soft:#3E1D1A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+.wrap{max-width:880px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--water);outline-offset:3px}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+header.top h1{font-size:clamp(28px,6vw,40px);font-weight:700}
+header.top p{margin:4px 0 0;color:var(--muted)}
+.back{display:inline-block;margin-bottom:10px;font-family:var(--display);font-weight:600;color:var(--water);text-decoration:none}
+.back:hover{text-decoration:underline}
+.test-chip{font-family:var(--display);font-weight:600;background:var(--sun-soft);color:var(--ink);border:2px solid var(--sun);border-radius:999px;padding:6px 14px;font-size:15px;white-space:nowrap}
+
+nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--surface-2);padding:6px;border-radius:16px;margin-bottom:22px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.tabs button{border:0;background:transparent;border-radius:11px;padding:10px 6px;font-family:var(--display);font-weight:600;font-size:16px;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (max-width:480px){nav.tabs button{font-size:14px;padding:9px 2px}}
+
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:15px;font-weight:700}
+.pill[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 8px}
+.t-w{background:var(--water-soft);color:var(--water)} .t-p{background:var(--leaf-soft);color:var(--leaf)} .t-e{background:var(--sun-soft);color:var(--sun)}
+
+/* ---------- Study ---------- */
+section.unit{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px clamp(16px,4vw,28px);margin-bottom:20px}
+section.unit > header{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:12px}
+section.unit h2{font-size:clamp(22px,4.5vw,28px)}
+.big-idea{border-left:5px solid var(--leaf);background:var(--surface-2);padding:10px 14px;border-radius:0 10px 10px 0;margin:6px 0 16px;font-weight:700}
+.unit h3{font-size:20px;margin:20px 0 6px}
+.unit ul{margin:6px 0;padding-left:22px}
+.unit li{margin:4px 0}
+.unit li::marker{color:var(--muted)}
+mark{background:var(--sun-soft);color:var(--ink);border-radius:4px;padding:0 3px}
+.term{font-weight:700}
+.teacher{background:var(--water-soft);border:2px dashed var(--water);border-radius:12px;padding:12px 14px;margin:14px 0}
+.teacher b{font-family:var(--display);font-weight:600;color:var(--water);display:block;margin-bottom:2px}
+.figure{margin:16px 0;overflow-x:auto}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--display);font-weight:600}
+.flow .box{border-radius:10px;padding:8px 12px;border:2px solid var(--line);background:var(--surface)}
+.flow .arrow{color:var(--muted);font-size:22px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.boxes > div{background:var(--surface-2);border-radius:12px;padding:12px}
+.boxes h4{margin:0 0 4px;font-family:var(--display);font-size:17px}
+.boxes p{margin:0;font-size:15px}
+.nest{display:flex;flex-direction:column;gap:0}
+.nest > div{border:2px solid var(--sun);border-radius:14px;padding:10px 12px 12px}
+.nest .lbl{font-family:var(--display);font-weight:600}
+.nest .def{font-size:14px;color:var(--muted)}
+.svgfig{width:100%;max-width:640px;min-width:500px;height:auto;display:block;margin:0 auto}
+.svgfig text{fill:var(--ink);font-family:var(--display);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+.btn{border:2px solid var(--ink);background:var(--surface);border-radius:12px;padding:10px 16px;font-family:var(--display);font-weight:600;font-size:16px}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.good{border-color:var(--good);background:var(--good-soft);color:var(--good)}
+.btn.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* ---------- Flashcards ---------- */
+.fc-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-bottom:10px}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.bar > i{display:block;height:100%;background:var(--leaf);width:0;transition:width .3s}
+.card{perspective:1200px;cursor:pointer;height:clamp(240px,46vw,300px);margin-bottom:14px;border-radius:20px}
+.card .inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;border:2px solid var(--line);background:var(--surface);overflow:auto}
+.face.back{transform:rotateY(180deg);background:var(--surface-2)}
+.face .q{font-family:var(--display);font-weight:600;font-size:clamp(21px,4.5vw,28px);line-height:1.25}
+.face .a{font-size:clamp(17px,3.6vw,21px);line-height:1.45}
+.face .hint{position:absolute;bottom:12px;font-size:13px;color:var(--muted)}
+.face .tag{position:absolute;top:14px;left:14px}
+.fc-controls{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px}
+.fc-controls .btn{padding:10px 12px}
+.fc-sub{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fc-sub .btn{font-size:14px;padding:7px 12px;border-width:1.5px}
+.done{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center}
+.done h2{font-size:28px;margin-bottom:6px}
+
+/* ---------- Quiz ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px clamp(16px,4vw,28px)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:15px;margin-bottom:10px}
+.qtext{font-family:var(--display);font-weight:600;font-size:clamp(20px,4.2vw,25px);line-height:1.3;margin:6px 0 16px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;font-size:17px;display:flex;gap:10px;align-items:flex-start}
+.opt .k{font-family:var(--display);font-weight:700;color:var(--muted);min-width:1.2em}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled{cursor:default}
+.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--surface-2)}
+.why b{font-family:var(--display)}
+.score{font-family:var(--display);font-size:56px;font-weight:700;line-height:1}
+.missed{text-align:left;margin-top:16px}
+.missed li{margin:8px 0}
+.setup label{font-weight:700;display:block;margin:12px 0 6px}
+
+/* ---------- Sort ---------- */
+.sort-item{font-family:var(--display);font-weight:600;font-size:clamp(28px,7vw,40px);text-align:center;padding:26px 10px;border:2px dashed var(--line);border-radius:18px;margin:10px 0 16px;background:var(--surface-2)}
+.sort-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sort-btns .btn{font-size:18px;padding:16px}
+.feedback{min-height:1.6em;text-align:center;margin-top:12px;font-weight:700}
+.feedback.ok{color:var(--good)} .feedback.no{color:var(--bad)}
+.foot{color:var(--muted);font-size:14px;text-align:center;margin-top:28px}
+
+@media (prefers-reduced-motion: reduce){.card .inner,.bar>i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <a class="back" href="index.html">← All study guides</a>
+  <header class="top">
+    <div>
+      <h1>Marek's Science Review</h1>
+      <p>Watersheds &amp; Resources · Plants · Ecosystems</p>
+    </div>
+    <div class="test-chip" id="testChip">Test: Tuesday, Oct 20</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-study" aria-selected="true" data-tab="study">Study</button>
+    <button role="tab" id="tab-cards" aria-selected="false" data-tab="cards">Flashcards</button>
+    <button role="tab" id="tab-quiz" aria-selected="false" data-tab="quiz">Quiz</button>
+    <button role="tab" id="tab-sort" aria-selected="false" data-tab="sort">Sort It</button>
+  </nav>
+
+  <!-- ================= STUDY ================= -->
+  <main id="view-study">
+    <section class="unit" id="u-w">
+      <header><span class="tag t-w">SOL 4.8</span><h2>Virginia's Watersheds &amp; Natural Resources</h2></header>
+
+      <h3>Watersheds</h3>
+      <ul>
+        <li>A <span class="term">watershed</span> is an area of land over which surface water flows to <mark>a single collection place</mark>.</li>
+        <li>Materials from the watershed, <b>including pollutants</b>, add to the water flow and affect organisms that may be a natural resource for humans.</li>
+        <li>The <b>Chesapeake Bay</b> watershed covers about <mark>half of Virginia's land</mark>.</li>
+        <li>Virginia's other two major watersheds: the <b>Gulf of Mexico</b> and the <b>North Carolina sounds</b>.</li>
+      </ul>
+
+      <div class="boxes" aria-label="Virginia's three watersheds">
+        <div style="border-top:4px solid var(--water)"><h4>Chesapeake Bay</h4><p>About half of Virginia. Fairfax County drains here.</p></div>
+        <div style="border-top:4px solid var(--water)"><h4>Gulf of Mexico</h4><p>Water flows west, then down to the Gulf.</p></div>
+        <div style="border-top:4px solid var(--water)"><h4>North Carolina Sounds</h4><p>Water flows south into North Carolina.</p></div>
+      </div>
+
+      <div class="teacher">
+        <b>Teacher's note: "We all live downstream"</b>
+        Water runoff flows from the mountains, through Fairfax County, to the Chesapeake Bay.
+        <div class="figure"><div class="flow">
+          <span class="box">Mountains</span><span class="arrow">→</span>
+          <span class="box">Fairfax County</span><span class="arrow">→</span>
+          <span class="box" style="border-color:var(--water)">Chesapeake Bay</span>
+        </div></div>
+      </div>
+
+      <h3>Natural resources</h3>
+      <ul>
+        <li><span class="term">Natural resources</span> are things that are <mark>necessary or useful to humans</mark>.</li>
+        <li>They are spread <b>unevenly</b> around the planet. Virginia has many.</li>
+        <li>Virginia's natural resources include <b>minerals, plants, animals, water, soil, and land</b>.</li>
+      </ul>
+      <div class="boxes">
+        <div><h4>Water</h4><p>Lakes, rivers, bays, and the Atlantic Ocean.</p></div>
+        <div><h4>Minerals</h4><p>Coal, limestone, granite, sand, gravel.</p></div>
+        <div><h4>Plants</h4><p>Hold soil in place (less erosion = cleaner water). Give food, shelter materials, habitats, and oxygen.</p></div>
+        <div><h4>Animals</h4><p>Give food, fiber, and leather.</p></div>
+        <div><h4>Minerals, ores, rocks</h4><p>Used every day for building materials and fuel.</p></div>
+        <div><h4>Forests</h4><p>Natural and planted forests are everywhere in Virginia. Used for building materials, fuel, and habitats.</p></div>
+        <div><h4>Soil &amp; land</h4><p>Support lots of life and give us space to live, work, and play.</p></div>
+      </div>
+      <ul><li><b>Healthy populations</b> of plants and animals are critical for life.</li></ul>
+      <div class="cta"><button class="btn primary" data-go="cards" data-topic="w">Flashcards for this unit</button><button class="btn" data-go="quiz" data-topic="w">Quiz this unit</button></div>
+    </section>
+
+    <section class="unit" id="u-p">
+      <header><span class="tag t-p">SOL 4.2</span><h2>Plants: Energy &amp; Reproduction</h2></header>
+      <p class="big-idea">Big idea: Plants and animals have different parts and processes for getting energy and making offspring. Survival of plants and animals depends on photosynthesis.</p>
+
+      <h3>Photosynthesis</h3>
+      <ul>
+        <li>Green plants make their <b>own food</b> through <span class="term">photosynthesis</span>.</li>
+        <li>They use the green pigment <mark>chlorophyll</mark> plus <b>carbon dioxide, water, and sunlight</b> to make <b>food (sugar)</b>.</li>
+        <li>The <b>leaf</b> is the main food-making part of the plant.</li>
+        <li><b>Oxygen</b> is released during photosynthesis.</li>
+        <li>Photosynthesis traps <b>energy from the sun</b> and turns it into sugar that living things can use.</li>
+        <li><b>Animals can't make their own food</b>, so they must eat other organisms for energy. Animals have different ways of getting food.</li>
+      </ul>
+
+      <div class="figure">
+        <svg class="svgfig" viewBox="0 0 640 170" width="640" role="img" aria-label="Carbon dioxide plus water plus sunlight, with chlorophyll in the leaf, makes sugar and oxygen">
+          <g font-size="17">
+            <rect x="6" y="18" width="150" height="40" rx="10" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/><text x="81" y="44" text-anchor="middle">Carbon dioxide</text>
+            <rect x="6" y="66" width="150" height="40" rx="10" fill="var(--water-soft)" stroke="var(--water)" stroke-width="2"/><text x="81" y="92" text-anchor="middle">Water</text>
+            <rect x="6" y="114" width="150" height="40" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="81" y="140" text-anchor="middle">Sunlight</text>
+            <path d="M168 86 H222" stroke="var(--muted)" stroke-width="3" fill="none"/><path d="M222 78 L236 86 L222 94 Z" fill="var(--muted)"/>
+            <ellipse cx="320" cy="86" rx="78" ry="44" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="3"/>
+            <path d="M246 86 Q320 70 394 86" stroke="var(--leaf)" stroke-width="2" fill="none"/>
+            <text x="320" y="80" text-anchor="middle" font-size="17">LEAF</text>
+            <text x="320" y="104" text-anchor="middle" font-size="13" fill="var(--muted)">chlorophyll</text>
+            <path d="M406 86 H460" stroke="var(--muted)" stroke-width="3" fill="none"/><path d="M460 78 L474 86 L460 94 Z" fill="var(--muted)"/>
+            <rect x="484" y="40" width="150" height="40" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="559" y="66" text-anchor="middle">Sugar (food)</text>
+            <rect x="484" y="92" width="150" height="40" rx="10" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/><text x="559" y="118" text-anchor="middle">Oxygen</text>
+          </g>
+          <text x="81" y="12" text-anchor="middle" font-size="12" fill="var(--muted)">GOES IN</text>
+          <text x="559" y="32" text-anchor="middle" font-size="12" fill="var(--muted)">COMES OUT</text>
+        </svg>
+      </div>
+
+      <h3>Plant parts and their jobs</h3>
+      <div class="figure">
+        <svg class="svgfig" viewBox="0 0 560 330" width="560" role="img" aria-label="Plant diagram: flower for reproduction, leaves for photosynthesis, stem for support and moving water and nutrients, roots anchor and take in water and nutrients">
+          <line x1="0" y1="232" x2="560" y2="232" stroke="var(--sun)" stroke-width="3"/>
+          <rect x="0" y="233" width="560" height="97" fill="var(--sun-soft)"/>
+          <path d="M280 232 V90" stroke="var(--leaf)" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M280 170 Q230 130 205 158 Q235 180 280 170Z" fill="var(--leaf)"/>
+          <path d="M280 140 Q330 100 358 126 Q326 152 280 140Z" fill="var(--leaf)"/>
+          <g fill="var(--bad)"><circle cx="280" cy="64" r="16"/><circle cx="262" cy="80" r="15"/><circle cx="298" cy="80" r="15"/><circle cx="268" cy="98" r="13"/><circle cx="292" cy="98" r="13"/></g>
+          <circle cx="280" cy="82" r="9" fill="var(--sun)"/>
+          <g stroke="var(--muted)" stroke-width="3" fill="none" stroke-linecap="round">
+            <path d="M280 232 V300"/><path d="M280 250 L240 290"/><path d="M280 250 L322 286"/><path d="M280 270 L250 316"/><path d="M280 270 L312 316"/>
+          </g>
+          <g font-size="16">
+            <path d="M310 70 H392" stroke="var(--muted)" stroke-width="1.5"/><text x="398" y="66">FLOWER</text><text x="398" y="84" font-size="13" fill="var(--muted)">reproduction</text>
+            <path d="M210 152 H130" stroke="var(--muted)" stroke-width="1.5"/><text x="10" y="146">LEAVES</text><text x="10" y="164" font-size="13" fill="var(--muted)">photosynthesis</text>
+            <path d="M286 196 H392" stroke="var(--muted)" stroke-width="1.5"/><text x="398" y="192">STEM</text><text x="398" y="210" font-size="13" fill="var(--muted)">support + moves</text><text x="398" y="225" font-size="13" fill="var(--muted)">water &amp; nutrients</text>
+            <path d="M240 290 H150" stroke="var(--muted)" stroke-width="1.5"/><text x="10" y="276">ROOTS</text><text x="10" y="294" font-size="13" fill="var(--muted)">anchor + take in</text><text x="10" y="309" font-size="13" fill="var(--muted)">water &amp; nutrients</text>
+          </g>
+        </svg>
+      </div>
+      <ul>
+        <li><b>Roots</b> anchor the plant and take <b>water and nutrients</b> from the soil.</li>
+        <li><b>Stems</b> give <b>support</b> and move <b>water and nutrients</b>.</li>
+        <li><b>Leaves</b> are the main place for <b>photosynthesis</b>.</li>
+        <li><b>Flowers</b> are the <b>reproductive</b> parts.</li>
+      </ul>
+      <div class="cta"><button class="btn primary" data-go="cards" data-topic="p">Flashcards for this unit</button><button class="btn" data-go="quiz" data-topic="p">Quiz this unit</button></div>
+    </section>
+
+    <section class="unit" id="u-e">
+      <header><span class="tag t-e">SOL 4.3</span><h2>Ecosystems, Populations &amp; Habitats</h2></header>
+      <p class="big-idea" style="border-color:var(--sun)">Big idea: An ecosystem is made of interacting parts that pass along matter and energy. Each organism has a specific role that supports life.</p>
+
+      <h3>From one organism to a whole ecosystem</h3>
+      <div class="figure">
+        <div class="nest">
+          <div><span class="lbl">Ecosystem</span> <span class="def">— living <b>and nonliving</b> things interacting in an area</span>
+            <div style="border-color:var(--leaf);margin-top:8px"><span class="lbl">Community</span> <span class="def">— many populations living in the same place</span>
+              <div style="border-color:var(--water);margin-top:8px"><span class="lbl">Population</span> <span class="def">— one kind (species) of organism in the same place at the same time</span>
+                <div style="border-color:var(--muted);margin-top:8px"><span class="lbl">Organism</span> <span class="def">— one single living thing</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul>
+        <li>An <span class="term">ecosystem</span> is an area where <mark>living and nonliving things interact</mark>.</li>
+        <li><b>Nonliving</b> parts of an ecosystem: <b>sunlight, water, nutrients, soil, and air</b>.</li>
+        <li>All organisms of the <b>same species</b> living in the same place at the same time = a <span class="term">population</span>.</li>
+        <li>All the populations living in the same place at the same time = a <span class="term">community</span>.</li>
+        <li>Ecosystems come from complex interactions among Earth's systems.</li>
+      </ul>
+
+      <h3>Habitats</h3>
+      <ul>
+        <li>Populations in a community <b>compete</b> for resources, mates, and territory, and they <b>cooperate</b> to meet basic needs.</li>
+        <li>A <span class="term">habitat</span> is the <mark>place where an animal or plant naturally lives</mark>.</li>
+        <li>A habitat provides <b>food, water, shelter, and space</b>.</li>
+        <li>The size of a habitat depends on the <b>organism's needs</b>.</li>
+      </ul>
+      <div class="cta"><button class="btn primary" data-go="cards" data-topic="e">Flashcards for this unit</button><button class="btn" data-go="quiz" data-topic="e">Quiz this unit</button><button class="btn" data-go="sort">Living or nonliving?</button></div>
+    </section>
+  </main>
+
+  <!-- ================= FLASHCARDS ================= -->
+  <main id="view-cards" hidden>
+    <div class="pills" id="fcTopics"></div>
+    <div id="fcArea"></div>
+  </main>
+
+  <!-- ================= QUIZ ================= -->
+  <main id="view-quiz" hidden>
+    <div id="quizArea"></div>
+  </main>
+
+  <!-- ================= SORT ================= -->
+  <main id="view-sort" hidden>
+    <div class="panel" id="sortArea"></div>
+  </main>
+
+  <p class="foot">Made from Marek's study guide (SOL 4.8, 4.2, 4.3). Flashcard progress is saved on this device.</p>
+</div>
+
+<script>
+(function(){
+const TOPICS = {
+  all:{name:"All topics"},
+  w:{name:"Watersheds & Resources", sol:"SOL 4.8"},
+  p:{name:"Plants", sol:"SOL 4.2"},
+  e:{name:"Ecosystems", sol:"SOL 4.3"}
+};
+
+const CARDS = [
+ ["w","What is a watershed?","An area of land over which surface water flows to a single collection place."],
+ ["w","About how much of Virginia's land is in the Chesapeake Bay watershed?","About half."],
+ ["w","Name Virginia's three major watershed systems.","Chesapeake Bay, Gulf of Mexico, and the North Carolina sounds."],
+ ["w","What can water carry from a watershed?","Materials, including pollutants. They add to the water flow and affect organisms people use as resources."],
+ ["w","What does \"We all live downstream\" mean?","Water runoff flows from the mountains, through Fairfax County, to the Chesapeake Bay."],
+ ["w","What is a natural resource?","Something that is necessary or useful to humans."],
+ ["w","How are natural resources spread around the planet?","Unevenly."],
+ ["w","Name Virginia's six kinds of natural resources.","Minerals, plants, animals, water, soil, and land."],
+ ["w","Name Virginia's water resources.","Lakes, rivers, bays, and the Atlantic Ocean."],
+ ["w","Name Virginia's mineral resources.","Coal, limestone, granite, sand, and gravel."],
+ ["w","How do plants help water quality?","They hold soil in place, which reduces erosion and improves water quality."],
+ ["w","What do plants provide?","Food, materials for shelter, habitats, and oxygen."],
+ ["w","What do animals provide?","Food, fiber, and leather."],
+ ["w","What are minerals, ores, and rocks used for?","Everyday things like building materials and fuel."],
+ ["w","What are forests used for?","Building materials, fuel, and habitats."],
+ ["w","Why are soil and land important?","They support many kinds of life and give us space to live, work, and play."],
+ ["p","What is photosynthesis?","The process green plants use to make their own food (sugar)."],
+ ["p","What 4 things does a plant use in photosynthesis?","Chlorophyll, carbon dioxide, water, and sunlight."],
+ ["p","What does photosynthesis make?","Food (sugar) and oxygen."],
+ ["p","What is chlorophyll?","The green pigment in plants used for photosynthesis."],
+ ["p","Which plant part is the main food-maker?","The leaf."],
+ ["p","Photosynthesis traps energy from where?","The sun. It turns that energy into sugar living things can use."],
+ ["p","Why do animals have to eat other organisms?","They can't make their own food, so they eat other organisms to get energy."],
+ ["p","What do roots do?","Anchor the plant and take in water and nutrients from the soil."],
+ ["p","What does the stem do?","Supports the plant and moves water and nutrients."],
+ ["p","What do leaves do?","They are the main place for photosynthesis."],
+ ["p","What does the flower do?","Reproduction. It is the part that makes new plants."],
+ ["e","What is an ecosystem?","An area where living and nonliving things interact."],
+ ["e","Name 5 nonliving parts of an ecosystem.","Sunlight, water, nutrients, soil, and air."],
+ ["e","What is an organism?","One single living thing."],
+ ["e","What is a population?","All the organisms of the same species living in the same place at the same time."],
+ ["e","What is a community?","All the populations living in the same place at the same time."],
+ ["e","Put in order, smallest to biggest: community, organism, ecosystem, population.","Organism → Population → Community → Ecosystem"],
+ ["e","How do populations in a community interact?","They compete for resources, mates, and territory, and they cooperate to meet basic needs."],
+ ["e","What is a habitat?","The place where an animal or plant naturally lives."],
+ ["e","What 4 things does a habitat provide?","Food, water, shelter, and space."],
+ ["e","What decides how big a habitat is?","The organism's needs."]
+];
+
+const QS = [
+ {t:"w",q:"What is a watershed?",a:"An area of land where surface water flows to a single collection place",w:["A building that stores drinking water","A cloud that is about to rain","A river that flows uphill"],why:"Surface water across the whole area drains to one place."},
+ {t:"w",q:"About how much of Virginia's land is in the Chesapeake Bay watershed?",a:"About half",w:["All of it","About one-tenth","None of it"],why:"The Chesapeake Bay watershed covers about half of Virginia."},
+ {t:"w",q:"Which is one of Virginia's three major watershed systems?",a:"Gulf of Mexico",w:["Pacific Ocean","The Great Lakes","Hudson Bay"],why:"The three are the Chesapeake Bay, the Gulf of Mexico, and the North Carolina sounds."},
+ {t:"w",q:"Which group lists all three of Virginia's major watersheds?",a:"Chesapeake Bay, Gulf of Mexico, North Carolina sounds",w:["Chesapeake Bay, Pacific Ocean, Lake Erie","Atlantic Ocean, Gulf of Mexico, Mississippi River","James River, Potomac River, Chesapeake Bay"],why:"Chesapeake Bay (about half), plus the Gulf of Mexico and North Carolina sounds."},
+ {t:"w",q:"\"We all live downstream\" means…",a:"Runoff flows from the mountains through Fairfax County to the Chesapeake Bay",w:["Everyone lives right next to a river","Water flows from the Bay up into the mountains","Rivers only flow in the spring"],why:"Water from upstream flows down through where we live and on to the Bay."},
+ {t:"w",q:"Trash dropped in a Fairfax County street gets washed away by rain. Where could it end up?",a:"The Chesapeake Bay",w:["The Pacific Ocean","The top of a mountain","Nowhere, it stays in the street"],why:"Fairfax County is in the Chesapeake Bay watershed, so runoff flows toward the Bay."},
+ {t:"w",q:"What can pollutants in a watershed do?",a:"Get into the water flow and affect organisms people use",w:["Disappear on their own","Turn into clean water","Stay in the mountains forever"],why:"Materials from the watershed, including pollutants, add to the water flow and affect organisms."},
+ {t:"w",q:"A natural resource is something that is…",a:"Necessary or useful to humans",w:["Made in a factory","Found only in Virginia","Always made of rock"],why:"That's the definition from the guide."},
+ {t:"w",q:"How are natural resources spread around the planet?",a:"Unevenly",w:["Exactly evenly","Only near oceans","Only in the United States"],why:"Some places have lots of a resource and other places have little."},
+ {t:"w",q:"Which list shows Virginia's mineral resources?",a:"Coal, limestone, granite, sand, gravel",w:["Lakes, rivers, bays, ocean","Food, fiber, leather","Sunlight, air, nutrients"],why:"Lakes and rivers are water resources, and food, fiber, and leather come from animals."},
+ {t:"w",q:"Which of these is one of Virginia's water resources?",a:"The Atlantic Ocean",w:["Granite","Coal","Leather"],why:"Virginia's water resources are lakes, rivers, bays, and the Atlantic Ocean."},
+ {t:"w",q:"How do plants help improve water quality?",a:"They hold soil in place and reduce erosion",w:["They drink up all the dirty water","They make the water salty","They block sunlight from reaching water"],why:"Less soil washing into the water means cleaner water."},
+ {t:"w",q:"Which resources come from animals?",a:"Food, fiber, and leather",w:["Coal and granite","Sunlight and air","Sand and gravel"],why:"The guide lists food, fiber, and leather."},
+ {t:"w",q:"Which of these do plants provide?",a:"Oxygen, food, shelter materials, and habitats",w:["Coal and limestone","Leather and fiber","Sand and gravel"],why:"Plants give food, materials for shelter, habitats, and oxygen."},
+ {t:"w",q:"What are forests used for?",a:"Building materials, fuel, and habitats",w:["Making minerals","Making ocean water","Nothing, they are only for looking at"],why:"Virginia has many natural and planted forests used for all three."},
+ {t:"w",q:"Minerals, ores, and rocks are used in everyday life for…",a:"Building materials and fuel",w:["Making oxygen","Fiber and leather","Photosynthesis"],why:"Example: coal is a fuel and granite is a building material."},
+ {t:"p",q:"What do green plants make during photosynthesis?",a:"Sugar (food) and oxygen",w:["Carbon dioxide and soil","Water and rocks","Chlorophyll and sunlight"],why:"Sugar is the food, and oxygen is released into the air."},
+ {t:"p",q:"Which is NOT something a plant uses to do photosynthesis?",a:"Oxygen",w:["Sunlight","Water","Carbon dioxide"],why:"Oxygen comes OUT of photosynthesis. It isn't an ingredient."},
+ {t:"p",q:"What is chlorophyll?",a:"The green pigment plants use for photosynthesis",w:["A type of root","The sugar plants make","A gas animals breathe out"],why:"Chlorophyll is what makes leaves green."},
+ {t:"p",q:"Which plant part is the main food-maker?",a:"Leaf",w:["Root","Flower","Stem"],why:"Leaves are the main place for photosynthesis."},
+ {t:"p",q:"Which part anchors the plant and takes in water and nutrients?",a:"Roots",w:["Leaves","Flower","Stem"],why:"Roots hold the plant in the soil and soak up water and nutrients."},
+ {t:"p",q:"Which part supports the plant and moves water and nutrients?",a:"Stem",w:["Roots","Flower","Leaf"],why:"The stem holds the plant up and carries water and nutrients."},
+ {t:"p",q:"Which plant part is for reproduction?",a:"Flower",w:["Leaf","Stem","Roots"],why:"Flowers are the reproductive parts."},
+ {t:"p",q:"Why must animals eat other organisms?",a:"They can't make their own food",w:["They have chlorophyll","They are too big for photosynthesis","They don't need energy"],why:"Only green plants make their own food. Animals get energy by eating."},
+ {t:"p",q:"Photosynthesis traps energy from…",a:"The sun",w:["The soil","The wind","The moon"],why:"Plants turn the sun's energy into sugar."},
+ {t:"p",q:"Which gas does a plant take in for photosynthesis?",a:"Carbon dioxide",w:["Oxygen","Helium","Smoke"],why:"Carbon dioxide goes in. Oxygen comes out."},
+ {t:"e",q:"An ecosystem is…",a:"An area where living and nonliving things interact",w:["Only the animals in an area","Only the plants in a forest","One single organism"],why:"Ecosystems include both living and nonliving things."},
+ {t:"e",q:"Which is a nonliving part of an ecosystem?",a:"Sunlight",w:["Deer","Oak tree","Mushroom"],why:"Nonliving parts: sunlight, water, nutrients, soil, and air."},
+ {t:"e",q:"Which list is ALL nonliving?",a:"Sunlight, water, soil, air",w:["Fish, water, rocks, air","Trees, soil, sun, grass","Birds, bugs, worms, frogs"],why:"Fish, trees, grass, birds, and the rest are living."},
+ {t:"e",q:"All the white-tailed deer in one forest at the same time make a…",a:"Population",w:["Community","Ecosystem","Habitat"],why:"Same species, same place, same time = population."},
+ {t:"e",q:"The deer, oak trees, birds, and bears living together in one forest make a…",a:"Community",w:["Population","Organism","Habitat"],why:"Many populations living in the same place = community."},
+ {t:"e",q:"Which is in order from smallest to biggest?",a:"Organism → Population → Community → Ecosystem",w:["Population → Organism → Ecosystem → Community","Community → Population → Organism → Ecosystem","Ecosystem → Community → Population → Organism"],why:"One living thing, then a group of one kind, then many kinds, then add the nonliving parts."},
+ {t:"e",q:"A habitat is…",a:"The place where an animal or plant naturally lives",w:["The food an animal eats","A group of the same species","The green pigment in leaves"],why:"Think of it as the organism's home."},
+ {t:"e",q:"What does a habitat provide?",a:"Food, water, shelter, and space",w:["Only food","Only sunlight and air","Coal and granite"],why:"Those are the four things an organism gets from its habitat."},
+ {t:"e",q:"What decides how big a habitat is?",a:"The organism's needs",w:["The weather that day","How old the habitat is","The organism's color"],why:"An animal that needs more space or food needs a bigger habitat."},
+ {t:"e",q:"Populations in a community compete for…",a:"Resources, mates, and territory",w:["Sunlight only","Nothing at all","Chlorophyll"],why:"They compete for those, and cooperate to meet basic needs."},
+ {t:"e",q:"Besides competing, populations in a community also ___ to meet basic needs.",a:"Cooperate",w:["Hibernate","Photosynthesize","Erode"],why:"They work together as well as compete."}
+];
+
+const SORT = [
+ ["Sunlight",0],["Water",0],["Soil",0],["Air",0],["Nutrients",0],["Rock",0],["Stream",0],["Granite",0],
+ ["Deer",1],["Oak tree",1],["Frog",1],["Grass",1],["Black bear",1],["Fish",1],["Mushroom",1],["Earthworm",1],["Blue crab",1],["Fern",1]
+];
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle = a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const tagHTML = t=>`<span class="tag t-${t}">${TOPICS[t].sol} · ${TOPICS[t].name}</span>`;
+
+/* ---------- test countdown ---------- */
+(function(){
+  const test = new Date(2026,9,20); const now=new Date(); now.setHours(0,0,0,0);
+  const d = Math.round((test-now)/86400000);
+  const chip=$("#testChip");
+  if(d>1) chip.textContent=`Test: Tue, Oct 20 · ${d} days`;
+  else if(d===1) chip.textContent="Test is tomorrow!";
+  else if(d===0) chip.textContent="Test is today. You've got this!";
+})();
+
+/* ---------- tabs ---------- */
+const views=["study","cards","quiz","sort"];
+function show(tab){
+  views.forEach(v=>{$("#view-"+v).hidden = v!==tab; $("#tab-"+v).setAttribute("aria-selected", v===tab)});
+  store.set("g-2026-10-20-tab",tab);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+  const t=b.dataset.topic;
+  if(b.dataset.go==="cards"){fcTopic=t;fcStart(false)}
+  if(b.dataset.go==="quiz"){quizSetup(t)}
+  if(b.dataset.go==="sort"){sortStart()}
+  show(b.dataset.go);
+}));
+
+/* ---------- flashcards ---------- */
+let fcTopic="all", deck=[], idx=0, flipped=false;
+let known = new Set(store.get("g-2026-10-20-known",[]));
+const cardId = c=>c[1];
+function fcPills(){
+  $("#fcTopics").innerHTML = Object.keys(TOPICS).map(k=>`<button class="pill" aria-pressed="${k===fcTopic}" data-k="${k}">${TOPICS[k].name}</button>`).join("");
+  $("#fcTopics").querySelectorAll("button").forEach(b=>b.onclick=()=>{fcTopic=b.dataset.k;fcStart(false)});
+}
+function pool(){return CARDS.filter(c=>fcTopic==="all"||c[0]===fcTopic)}
+function fcStart(onlyMissed){
+  fcPills();
+  let p=pool(); if(onlyMissed) p=p.filter(c=>!known.has(cardId(c)));
+  deck=shuffle(p); idx=0; flipped=false; fcRender();
+}
+function fcRender(){
+  const area=$("#fcArea"); const p=pool(); const k=p.filter(c=>known.has(cardId(c))).length;
+  if(!deck.length || idx>=deck.length){
+    const left=p.length-k;
+    area.innerHTML=`<div class="done"><h2>${left===0?"Every card marked “Got it”!":"Round done"}</h2>
+      <p>${k} of ${p.length} cards marked “Got it” in ${esc(TOPICS[fcTopic].name)}.</p>
+      <div class="cta" style="justify-content:center">
+        ${left?`<button class="btn primary" id="fcMissed">Practice the ${left} still-learning card${left>1?"s":""}</button>`:""}
+        <button class="btn" id="fcAll">Go through all ${p.length} again</button>
+        ${k?`<button class="btn" id="fcReset">Clear “Got it” marks</button>`:""}
+      </div></div>`;
+    $("#fcMissed")&&($("#fcMissed").onclick=()=>fcStart(true));
+    $("#fcAll").onclick=()=>fcStart(false);
+    $("#fcReset")&&($("#fcReset").onclick=()=>{p.forEach(c=>known.delete(cardId(c)));store.set("g-2026-10-20-known",[...known]);fcStart(false)});
+    return;
+  }
+  const c=deck[idx];
+  area.innerHTML=`
+    <div class="fc-meta"><span>Card ${idx+1} of ${deck.length}</span><span>${k}/${p.length} marked “Got it”</span></div>
+    <div class="bar"><i style="width:${p.length?k/p.length*100:0}%"></i></div>
+    <div class="card${flipped?" flipped":""}" id="card" tabindex="0" role="button" aria-label="Flashcard. Press to flip.">
+      <div class="inner">
+        <div class="face front">${tagHTML(c[0])}<div class="q">${esc(c[1])}</div><div class="hint">Tap or press space to flip</div></div>
+        <div class="face back">${tagHTML(c[0])}<div class="a">${esc(c[2])}</div><div class="hint">Did you know it?</div></div>
+      </div>
+    </div>
+    <div class="fc-controls">
+      <button class="btn" id="fcPrev" aria-label="Previous card" ${idx===0?"disabled":""}>←</button>
+      <button class="btn bad" id="fcNo">Still learning</button>
+      <button class="btn good" id="fcYes">Got it</button>
+      <button class="btn" id="fcNext" aria-label="Skip to next card">→</button>
+    </div>
+    <div class="fc-sub"><button class="btn" id="fcShuffle">Shuffle</button>${p.length-k?`<button class="btn" id="fcOnly">Only still-learning (${p.length-k})</button>`:""}</div>`;
+  const card=$("#card");
+  card.onclick=flip;
+  $("#fcPrev").onclick=()=>{if(idx>0){idx--;flipped=false;fcRender()}};
+  $("#fcNext").onclick=next;
+  $("#fcYes").onclick=()=>{known.add(cardId(c));store.set("g-2026-10-20-known",[...known]);next()};
+  $("#fcNo").onclick=()=>{known.delete(cardId(c));store.set("g-2026-10-20-known",[...known]);next()};
+  $("#fcShuffle").onclick=()=>fcStart(false);
+  $("#fcOnly")&&($("#fcOnly").onclick=()=>fcStart(true));
+}
+function flip(){flipped=!flipped;$("#card")&&$("#card").classList.toggle("flipped",flipped)}
+function next(){idx++;flipped=false;fcRender()}
+document.addEventListener("keydown",e=>{
+  if($("#view-cards").hidden||!$("#card")) return;
+  if(e.target.tagName==="BUTTON"&&e.target.id!=="card"&&(e.key===" "||e.key==="Enter")) return;
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}
+  else if(e.key==="ArrowRight") next();
+  else if(e.key==="ArrowLeft"&&idx>0){idx--;flipped=false;fcRender()}
+});
+
+/* ---------- quiz ---------- */
+let qz={topic:"all",len:10,list:[],i:0,score:0,missed:[],answered:false};
+function quizSetup(topic){
+  if(topic) qz.topic=topic;
+  const area=$("#quizArea");
+  const lens=[10,20,"All"];
+  area.innerHTML=`<div class="panel setup">
+    <h2 style="font-size:26px">Practice quiz</h2>
+    <p style="color:var(--muted);margin:4px 0 0">Multiple choice, like the real test. You'll see the answer and why after each question.</p>
+    <label>Topic</label><div class="pills" id="qzTopic">${Object.keys(TOPICS).map(k=>`<button class="pill" aria-pressed="${k===qz.topic}" data-k="${k}">${TOPICS[k].name}</button>`).join("")}</div>
+    <label>How many questions?</label><div class="pills" id="qzLen">${lens.map(l=>`<button class="pill" aria-pressed="${String(l)===String(qz.len)}" data-l="${l}">${l}</button>`).join("")}</div>
+    <button class="btn primary" id="qzGo" style="margin-top:8px">Start quiz</button></div>`;
+  area.querySelectorAll("#qzTopic button").forEach(b=>b.onclick=()=>{qz.topic=b.dataset.k;quizSetup()});
+  area.querySelectorAll("#qzLen button").forEach(b=>b.onclick=()=>{qz.len=b.dataset.l==="All"?"All":+b.dataset.l;quizSetup()});
+  $("#qzGo").onclick=()=>{
+    let p=shuffle(QS.filter(q=>qz.topic==="all"||q.t===qz.topic));
+    if(qz.len!=="All") p=p.slice(0,qz.len);
+    quizBegin(p);
+  };
+}
+function quizBegin(list){qz.list=list;qz.i=0;qz.score=0;qz.missed=[];quizQ()}
+function quizQ(){
+  const area=$("#quizArea");
+  if(qz.i>=qz.list.length) return quizEnd();
+  const q=qz.list[qz.i]; qz.answered=false;
+  const opts=shuffle([q.a,...q.w]);
+  area.innerHTML=`<div class="panel">
+    <div class="qhead"><span>Question ${qz.i+1} of ${qz.list.length}</span><span>Score: ${qz.score}</span></div>
+    <div class="bar"><i style="width:${qz.i/qz.list.length*100}%"></i></div>
+    ${tagHTML(q.t)}
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="opts">${opts.map((o,n)=>`<button class="opt" data-o="${esc(o)}"><span class="k">${"ABCD"[n]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+    <div id="qzWhy"></div></div>`;
+  area.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    if(qz.answered) return; qz.answered=true;
+    const pick=b.dataset.o, ok=pick===q.a;
+    if(ok) qz.score++; else qz.missed.push(q);
+    area.querySelectorAll(".opt").forEach(x=>{x.disabled=true; if(x.dataset.o===q.a) x.classList.add("right")});
+    if(!ok) b.classList.add("wrong");
+    $("#qzWhy").innerHTML=`<div class="why"><b>${ok?"Correct!":"Not quite."}</b> ${ok?"":"The answer is <b>"+esc(q.a)+"</b>. "}${esc(q.why)}</div>
+      <div class="cta"><button class="btn primary" id="qzNext">${qz.i+1<qz.list.length?"Next question":"See my score"}</button></div>`;
+    $("#qzNext").focus();
+    $("#qzNext").onclick=()=>{qz.i++;quizQ()};
+  });
+}
+function quizEnd(){
+  const n=qz.list.length, pct=Math.round(qz.score/n*100);
+  const msg = pct===100?"Perfect score!":pct>=80?"Great job, almost there.":pct>=60?"Good start. Review the ones you missed.":"Keep going. Try the flashcards, then quiz again.";
+  $("#quizArea").innerHTML=`<div class="panel" style="text-align:center">
+    <div class="score">${qz.score}/${n}</div><p style="font-size:20px;margin:8px 0 0"><b>${pct}%</b> · ${msg}</p>
+    ${qz.missed.length?`<div class="missed"><h3 style="font-size:20px">Review these</h3><ul>${qz.missed.map(q=>`<li>${esc(q.q)}<br><b style="color:var(--good)">${esc(q.a)}</b></li>`).join("")}</ul></div>`:""}
+    <div class="cta" style="justify-content:center">
+      ${qz.missed.length?`<button class="btn primary" id="qzRetry">Retry the ${qz.missed.length} I missed</button>`:""}
+      <button class="btn" id="qzNew">New quiz</button></div></div>`;
+  $("#qzRetry")&&($("#qzRetry").onclick=()=>quizBegin(shuffle(qz.missed)));
+  $("#qzNew").onclick=()=>quizSetup();
+}
+
+/* ---------- sort ---------- */
+let st={list:[],i:0,score:0,locked:false};
+function sortStart(){st={list:shuffle(SORT),i:0,score:0,locked:false};sortRender()}
+function sortRender(){
+  const a=$("#sortArea");
+  if(st.i>=st.list.length){
+    a.innerHTML=`<div style="text-align:center"><h2 style="font-size:26px">Living or Nonliving?</h2><div class="score" style="margin:12px 0">${st.score}/${st.list.length}</div>
+      <p>Remember: the nonliving parts of an ecosystem are <b>sunlight, water, nutrients, soil, and air</b>.</p>
+      <div class="cta" style="justify-content:center"><button class="btn primary" id="srAgain">Play again</button></div></div>`;
+    $("#srAgain").onclick=sortStart; return;
+  }
+  const [name]=st.list[st.i];
+  a.innerHTML=`<h2 style="font-size:26px">Living or Nonliving?</h2>
+    <p style="color:var(--muted);margin:4px 0 0">An ecosystem has both. Sort each one. (${st.i+1} of ${st.list.length} · Score ${st.score})</p>
+    <div class="sort-item">${esc(name)}</div>
+    <div class="sort-btns"><button class="btn good" data-v="1">Living</button><button class="btn" data-v="0" style="border-color:var(--water);background:var(--water-soft);color:var(--water)">Nonliving</button></div>
+    <div class="feedback" id="srFb" aria-live="polite"></div>`;
+  a.querySelectorAll(".sort-btns button").forEach(b=>b.onclick=()=>{
+    if(st.locked) return; st.locked=true;
+    const ok=+b.dataset.v===st.list[st.i][1]; if(ok) st.score++;
+    const fb=$("#srFb"); fb.className="feedback "+(ok?"ok":"no");
+    fb.textContent= ok?"Correct!":`Not quite. ${name} is ${st.list[st.i][1]?"living":"nonliving"}.`;
+    setTimeout(()=>{st.i++;st.locked=false;sortRender()}, ok?700:1600);
+  });
+}
+
+/* ---------- boot ---------- */
+fcStart(false); quizSetup(); sortStart();
+const saved=store.get("g-2026-10-20-tab","study"); if(views.includes(saved)) show(saved);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marek's Study Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+
+/* Layout: single column shelf — next test up top, past guides below as a compact list */
+:root{
+  --bg:#EEF4EF; --surface:#FFFFFF; --surface-2:#E2ECE4; --ink:#16302A; --muted:#4E6A61; --line:#C9D9CD;
+  --leaf:#2E8B4F; --water:#1D67A8; --water-soft:#D8E7F5; --sun:#B67A00; --sun-soft:#FBEBC4;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1B17; --surface:#16261F; --surface-2:#1E3229; --ink:#E6F1EA; --muted:#9DB8AC; --line:#2C443A;
+  --leaf:#5CC67F; --water:#6FB0EC; --water-soft:#16304A; --sun:#F2BE4A; --sun-soft:#3A2E12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1B17; --surface:#16261F; --surface-2:#1E3229; --ink:#E6F1EA; --muted:#9DB8AC; --line:#2C443A;
+  --leaf:#5CC67F; --water:#6FB0EC; --water-soft:#16304A; --sun:#F2BE4A; --sun-soft:#3A2E12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,7vw,44px);font-weight:700}
+.sub{color:var(--muted);margin:6px 0 26px}
+.label{font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+section{margin-bottom:30px}
+a.guide{display:flex;gap:16px;align-items:center;text-decoration:none;color:inherit;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:10px}
+a.guide:hover{border-color:var(--ink)}
+a.guide:focus-visible{outline:3px solid var(--water);outline-offset:3px}
+a.guide.next{border-color:var(--sun);background:var(--surface);padding:20px}
+.date{flex:none;width:64px;text-align:center;border-radius:12px;background:var(--surface-2);padding:6px 0;font-family:var(--display)}
+.next .date{background:var(--sun-soft)}
+.date .m{display:block;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.date .d{display:block;font-size:28px;font-weight:700;line-height:1.1}
+.info{min-width:0;flex:1}
+.info h3{font-size:21px}
+.next .info h3{font-size:25px}
+.info p{margin:3px 0 0;color:var(--muted);font-size:15px}
+.when{display:inline-block;margin-top:8px;font-family:var(--display);font-weight:600;font-size:14px;border-radius:999px;padding:3px 11px;background:var(--sun-soft);color:var(--ink);border:1.5px solid var(--sun)}
+.go{flex:none;font-family:var(--display);font-weight:600;font-size:22px;color:var(--muted)}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:18px;color:var(--muted);text-align:center}
+.foot{color:var(--muted);font-size:14px;text-align:center;margin-top:30px}
+@media (max-width:420px){.date{width:54px}.date .d{font-size:24px}.go{display:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Marek's Study Hub</h1>
+  <p class="sub">Pick a study guide. Each one has notes, flashcards, and a practice quiz.</p>
+
+  <section>
+    <p class="label">Coming up</p>
+    <div id="upcoming"></div>
+  </section>
+  <section id="pastWrap">
+    <p class="label">Past tests</p>
+    <div id="past"></div>
+  </section>
+
+  <p class="foot">New study guides get added here. Bookmark this page.</p>
+</div>
+
+<script>
+/* Add one entry per study guide. date = test day (YYYY-MM-DD). file = page inside this artifact. */
+const GUIDES = [
+  {date:"2026-10-20", subject:"Science", title:"Watersheds, Plants & Ecosystems", topics:"SOL 4.8 · 4.2 · 4.3", file:"science-2026-10-20.html"}
+];
+
+(function(){
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const today=new Date(); today.setHours(0,0,0,0);
+  const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const rows=GUIDES.map(g=>({...g,dt:parse(g.date)})).map(g=>({...g,days:Math.round((g.dt-today)/86400000)}));
+  const up=rows.filter(g=>g.days>=0).sort((a,b)=>a.dt-b.dt);
+  const past=rows.filter(g=>g.days<0).sort((a,b)=>b.dt-a.dt);
+  const when=d=>d===0?"Test is today":d===1?"Test is tomorrow":`Test in ${d} days`;
+  const card=(g,isNext)=>`<a class="guide${isNext?" next":""}" href="${esc(g.file)}">
+      <div class="date"><span class="m">${MON[g.dt.getMonth()]}</span><span class="d">${g.dt.getDate()}</span></div>
+      <div class="info"><h3>${esc(g.subject)}: ${esc(g.title)}</h3>
+        <p>${esc(g.topics)} · ${DOW[g.dt.getDay()]}</p>
+        ${isNext?`<span class="when">${when(g.days)}</span>`:""}</div>
+      <span class="go" aria-hidden="true">→</span></a>`;
+  document.getElementById("upcoming").innerHTML = up.length
+    ? up.map((g,i)=>card(g,i===0)).join("")
+    : `<div class="empty">No tests coming up yet. The next study guide will show up here.</div>`;
+  if(past.length) document.getElementById("past").innerHTML=past.map(g=>card(g,false)).join("");
+  else document.getElementById("pastWrap").hidden=true;
+})();
+</script>
+
+</body>
+</html>
