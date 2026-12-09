@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marek's Study Hub</title>
+<meta name="claude:search" content="A study hub that lists upcoming and past test study guides, each linking to a page with notes, flashcards and a practice quiz. Each card shows the test date and a countdown. Simple green list of guides, like a bookshelf of study sets.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,7 +75,8 @@ a.guide.next{border-color:var(--sun);background:var(--surface);padding:20px}
 <script>
 /* Add one entry per study guide. date = test day (YYYY-MM-DD). file = page inside this artifact. */
 const GUIDES = [
-  {date:"2026-10-20", subject:"Science", title:"Watersheds, Plants & Ecosystems", topics:"SOL 4.8 · 4.2 · 4.3", file:"science-2026-10-20.html"}
+  {date:"2026-10-20", subject:"Science", title:"Watersheds, Plants & Ecosystems", topics:"SOL 4.8 · 4.2 · 4.3", file:"science-2026-10-20.html"},
+  {date:"2026-12-11", subject:"Vocabulary", title:"Prefixes & Word Meanings", topics:"Cumulative quiz · 5 prefixes · 5 words", file:"vocab-2026-12-11.html"}
 ];
 
 (function(){
